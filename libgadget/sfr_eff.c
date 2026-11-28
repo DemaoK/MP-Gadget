@@ -195,16 +195,27 @@ cooling_and_starformation(ActiveParticles * act, double Time, double dloga, Forc
     const double a3inv = 1./(Time * Time * Time);
     const double hubble = hubble_function(CP, Time);
 
+    /* Every gas particle on the active list can enter a queue, also one whose hydro bin is not
+     * due; without a list every gas slot can. */
+    size_t nqueue = SlotsManager->info[0].size;
+    if(act->ActiveParticle) {
+        int64_t ngas = 0;
+        int j;
+        #pragma omp parallel for reduction(+: ngas)
+        for(j = 0; j < nactive; j++)
+            ngas += P[act->ActiveParticle[j]].Type == 0;
+        nqueue = ngas;
+    }
+
     if(sfr_params.StarformationOn) {
-        /* Maximally we need the active gas particles*/
-        NewStarThread = gadget_setup_thread_arrays("NewStars", 0, act->NumActiveHydro);
-        NewParentThread = gadget_setup_thread_arrays("NewParents", 1, act->NumActiveHydro);
+        NewStarThread = gadget_setup_thread_arrays("NewStars", 0, nqueue);
+        NewParentThread = gadget_setup_thread_arrays("NewParents", 1, nqueue);
     }
 
     MyFloat * StellarMass = NULL;
     if(sfr_params.WindOn && winds_are_subgrid()) {
         StellarMass = (MyFloat *) mymalloc("StellarMass", SlotsManager->info[0].size * sizeof(MyFloat));
-        MaybeWindThread = gadget_setup_thread_arrays("MaybeWind", 0, act->NumActiveHydro);
+        MaybeWindThread = gadget_setup_thread_arrays("MaybeWind", 0, nqueue);
     }
 
     /* Get the global UVBG for this redshift. */
