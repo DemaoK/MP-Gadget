@@ -63,7 +63,7 @@ input could not be read.
                               >= 2 and at most 6 OrphanScale; OrphanScale -1 or > 0. TracerPos
                               against the saved markers: OrphanIDs[0]'s position at death, else
                               the clipped weighted mean recomputed when every marker is saved
-                              (unit penalties; a warning unless --tracer-pos), with HostGroup their
+                              (with the saved TracerPenalty; a warning unless --tracer-pos), with HostGroup their
                               weighted plurality group.
   props PIGDIR [...]          The property columns. Bound SO (MBoundSO, RBoundSO) and field
                               SO (MSO, RSO) defined for a looser threshold whenever for a tighter one,
@@ -1702,15 +1702,15 @@ def check_orphans(pigdir, ck, tracer_pos=False):
 
     # TracerPos against the saved markers (only after the weighted vote's orphan lookup; a
     # FOF-as-subhalo catalogue never updates TracerPos): at death the position of OrphanIDs[0] (the
-    # MostBoundID); later, when every marker is saved, the set's state recomputed with unit
-    # penalties, HostGroup included
-    P = particles(cat, extra=("Position",))
+    # MostBoundID); later, when every marker is saved, the set's state recomputed with the saved
+    # collision penalties (TracerPenalty, zero where the block is absent), HostGroup included
+    P = particles(cat, extra=("Position", "TracerPenalty"))
     so = np.argsort(P["ID"])
     pid = P["ID"][so]
     nmis = nchk = nset = nhost = 0
     ex = []
     if P["Position"].ndim == 2 and np.isfinite(box):
-        ppos, pgid = P["Position"][so], P["GroupID"][so]
+        ppos, pgid, ppen = P["Position"][so], P["GroupID"][so], P["TracerPenalty"][so]
         for r in np.nonzero(lost < 0)[0].tolist():
             mk = orphan_markers(O, r)
             if mk.size == 0:
@@ -1722,7 +1722,7 @@ def check_orphans(pigdir, ck, tracer_pos=False):
                     continue
                 exp, host = ppos[k[0]], None
             elif np.all(k >= 0):
-                exp, nk, host = orphan_set_state(ppos[k], pgid[k], sc[r], box)
+                exp, nk, host = orphan_set_state(ppos[k], pgid[k], sc[r], box, ppen[k])
                 nset += 1
                 if nk != nfd[r] and len(ex) < 5:
                     ex.append("%d: NOrphanFound %d, recomputed %d" % (tid[r], nfd[r], nk))
@@ -1744,7 +1744,7 @@ def check_orphans(pigdir, ck, tracer_pos=False):
     if tracer_pos:
         ck.check(nmis + nhost == 0, msg)
     elif nmis + nhost:
-        ck.warn(msg + " (fails with --tracer-pos; --phase1 catalogues never update TracerPos; penalised markers weigh less)")
+        ck.warn(msg + " (fails with --tracer-pos; --phase1 catalogues never update TracerPos)")
     print("  %s: %d orphans (%d sunk, %d tracer lost, %d following more than one particle), %d checked against their saved markers"
           % (tag, n, np.count_nonzero(sunk), np.count_nonzero(lost >= 0), np.count_nonzero(nt > 1), nchk))
 

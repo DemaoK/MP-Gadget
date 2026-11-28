@@ -764,7 +764,8 @@ struct SubhaloResult {
     int history;             /* 1: resolved this call, apply subhalo_history_update */
     int ndesc;               /* descendant votes (a track resolved at the previous call that died or sank) */
     int64_t DescOwner[SUBHALO_MAXTRACERS];  /* per tracer: its BoundTrackId, -1 if unbound or lost, SUBHALO_DESC_PENDING still to be looked up (step 11) */
-    float DescWeight[SUBHALO_MAXTRACERS];   /* and its vote weight exp(-TracerPenalty), set with a resolved DescOwner */
+    double DescWeight[SUBHALO_MAXTRACERS];  /* and its vote weight exp(-TracerPenalty), set with a resolved DescOwner;
+                                             * a double, so that subhalo_weight_flush is the only underflow rule */
     int64_t ipk;             /* the central of an oversized key (in place or a sub-tree survivor promoted to
                               * Rank 0): index of its key in plan->Inplace, else -1 */
     /* the node's state for the rounds (serial sub-tree keys) */
