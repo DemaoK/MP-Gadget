@@ -205,6 +205,9 @@ void check_omega(struct part_manager_type * PartManager, Cosmology * CP, int gen
 
     #pragma omp parallel for reduction(+: mass) reduction(+: badmass) reduction(+: omegas[:6])
     for(i = 0; i < PartManager->NumPart; i++) {
+        /* A swallowed black hole stays in the snapshot with its mass, which its swallower also carries. */
+        if(P[i].Swallowed)
+            continue;
         /* In case zeros have been written to the saved mass array,
          * recover the true masses*/
         if(P[i].Mass == 0) {
