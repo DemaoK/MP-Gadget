@@ -194,24 +194,29 @@ SubhaloDebugForceExchangeFailure     0        SubhaloOrphanTracers      10
 
 With SIDM and the finder both enabled, each accepted collision adds one to
 both particles' transient ``TracerPenalty``. The finder uses
-``exp(-TracerPenalty)`` to weight tracer votes and orphan centres. Completed
+``exp(-TracerPenalty)`` to weight descendant votes and orphan centres; the
+host vote of a resolved track uses rank weights alone. Completed
 calls clear the counts; skipped calls keep them for the next call. The
 penalty is a tracking heuristic and does not alter scattering or gravity.
 
-Counts are not saved in PART or PIG. Restart from a matching PART/PIG pair
+The counts are saved: PART carries them as the block ``TracerPenalty`` when
+any is nonzero, and PIG carries them for its particles. Restart from a
+matching PART/PIG pair
 whose PIG header has ``SubhaloStateComplete = 1`` and whose saved times agree.
 Loading older finder state loses the intervening scattering counts;
 ``SubhaloRestartFresh = 0`` still allows that fallback, so verify the
 loaded state in the startup log. ``SubhaloRestartFresh = 1``
 allows new track identities when no complete state exists. Offline mode 3
-starts with zero counts and cannot reconstruct the weighted runtime votes.
-Likewise, the offline ``tracking`` and ``orphans --tracer-pos`` checks
-assume zero penalties; use structural checks for weighted SIDM catalogues.
+reads the counts of the snapshot it is given. Of the checker's calls,
+``tracking`` needs no penalties and ``orphans`` recomputes the orphan centres
+with the saved ones.
 
 The HCI ``stop`` file requests PART without requesting PIG. To preserve a
 matched tracking checkpoint, request ``checkpoint``, wait for a complete
 PART/PIG pair, then request ``terminate``. ``TimeLimitCPU`` also requests
-both outputs when FOF is enabled.
+both outputs when FOF is enabled. With ``CheckpointOutOfSequence = 1`` a
+write requested this way is a checkpoint PART outside the output sequence
+with no PIG; a restart from it loads the PIG of the previous listed output.
 Such extra checkpoints increment the output file number, so identify a
 restart by its saved time rather than assuming its OutputList index.
 
