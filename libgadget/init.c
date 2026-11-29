@@ -75,6 +75,11 @@ void init_timeline(Cosmology * CP, int RestartSnapNum, double TimeMax, const str
             message(0,"Resetting integer timeline (as %lx != %lx) to current snapshot\n",ti_init, round_down_power_of_two(ti_init));
             setup_sync_points(CP, header->TimeSnapshot, TimeMax, header->TimeSnapshot, SnapshotWithFOF);
         }
+        /* A snapshot at a sync point saves exp(log(a)), which can round below the listed a:
+         * the output of the sync point the restart starts on is on disk. */
+        SyncPoint * restart_sync = find_current_sync_point(ti_from_loga(log(header->TimeSnapshot)));
+        if(restart_sync)
+            restart_sync->write_snapshot = restart_sync->write_fof = 0;
     }
 }
 
