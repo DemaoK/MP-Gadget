@@ -326,8 +326,11 @@ void petaio_read_icnutransfer(BigFile * bf, int ThisTask)
     /* Read the size of the ICTransfer block.
      * If we can't read it, just set it to zero*/
     if(0 == big_file_mpi_open_block(bf, &bn, "ICTransfers", MPI_COMM_WORLD)) {
-        if(0 != big_block_get_attr(&bn, "Nentry", &t_init->NPowerTable, "u8", 1))
+        /* Nentry is stored in 8 bytes: read at that width. */
+        uint64_t nentry = 0;
+        if(0 != big_block_get_attr(&bn, "Nentry", &nentry, "u8", 1))
             endrun(0, "Failed to read attr: %s\n", big_file_get_error_message());
+        t_init->NPowerTable = nentry;
         if(0 != big_block_mpi_close(&bn, MPI_COMM_WORLD))
             endrun(0, "Failed to close block %s\n",big_file_get_error_message());
     }

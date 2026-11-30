@@ -320,8 +320,12 @@ struct header_data
     if(num >= 0) {
         BigBlock bn;
         if(0 == big_file_mpi_open_block(&bf, &bn, "Neutrino", MPI_COMM_WORLD)) {
-            if(0 != big_block_get_attr(&bn, "Nkval", &head.neutrinonk, "u8", 1))
+            /* Nkval is stored in 8 bytes: read at that width, the header field has 4
+             * and the bytes beyond it belong to the next field. */
+            uint64_t nk = 0;
+            if(0 != big_block_get_attr(&bn, "Nkval", &nk, "u8", 1))
                 endrun(0, "Failed to read attr: %s\n", big_file_get_error_message());
+            head.neutrinonk = nk;
             big_block_mpi_close(&bn, MPI_COMM_WORLD);
         }
     }
