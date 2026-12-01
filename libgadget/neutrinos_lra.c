@@ -245,8 +245,11 @@ void powerspectrum_nu_save(struct _powerspectrum * PowerSpectrum, const char * O
     int i;
     int ThisTask;
     MPI_Comm_rank(MPI_COMM_WORLD, &ThisTask);
-    if(ThisTask != 0)
+    if(ThisTask != 0) {
+        /* Only the first rank writes; every rank made the interpolator of this step. */
+        gsl_interp_free(PowerSpectrum->nu_spline);
         return;
+    }
 
     char * fname = fastpm_strdup_printf("%s/%s-%0.4f.txt", OutputDir, filename, Time);
     /* Now save the neutrino power spectrum*/
@@ -764,6 +767,8 @@ void get_delta_nu(Cosmology * CP, const _delta_tot_table * const d_tot, const do
          gsl_integration_workspace_free (w);
          gsl_interp_free(params.spline);
          gsl_interp_accel_free(params.acc);
+         gsl_interp_free(params.fs_spline);
+         gsl_interp_accel_free(params.fs_acc);
          myfree(fsscales);
          myfree(fslengths);
    }
