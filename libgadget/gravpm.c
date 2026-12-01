@@ -319,7 +319,6 @@ static void compute_neutrino_power(PetaPM * pm) {
 
     /*Initialize the interpolation for the neutrinos*/
     ps->nu_spline = gsl_interp_alloc(gsl_interp_linear,ps->nonzero);
-    ps->nu_acc = gsl_interp_accel_alloc();
     gsl_interp_init(ps->nu_spline,ps->logknu,ps->delta_nu_ratio,ps->nonzero);
     /*Zero power spectrum, which is stored with the neutrinos*/
     powerspectrum_zero(ps);
@@ -429,9 +428,11 @@ potential_transfer(PetaPM * pm, int64_t k2, int kpos[3], pfft_complex *value)
          *            = M_cdm * Omega0 / (Omega0-OmegaNu) * delta_t
          *            = (M_cdm + M_nu) * delta_t
          * This is correct for the forces, and gives the right power spectrum,
-         * once we multiply PowerSpectrum.Norm by (Omega0 / (Omega0 - OmegaNu))**2 */
+         * once we multiply PowerSpectrum.Norm by (Omega0 / (Omega0 - OmegaNu))**2
+         * The lookup has no accelerator: an accelerator is a cache that every lookup writes,
+         * and this function runs in the threaded loop over the modes. */
         const double nufac = 1 + ps->nu_prefac * gsl_interp_eval(ps->nu_spline,ps->logknu,
-                                                                       ps->delta_nu_ratio,logk2,ps->nu_acc);
+                                                                       ps->delta_nu_ratio,logk2,NULL);
         value[0][0] *= nufac;
         value[0][1] *= nufac;
     }

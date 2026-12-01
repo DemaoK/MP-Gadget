@@ -283,7 +283,6 @@ plane_compute_neutrino_power(PetaPM * pm)
     delta_nu_from_power(ps, PlanePMCP, PlanePMTime, PlanePMTimeIC);
 
     ps->nu_spline = gsl_interp_alloc(gsl_interp_linear, ps->nonzero);
-    ps->nu_acc = gsl_interp_accel_alloc();
     gsl_interp_init(ps->nu_spline, ps->logknu, ps->delta_nu_ratio, ps->nonzero);
     powerspectrum_zero(ps);
 }
@@ -304,8 +303,9 @@ plane_neutrino_correction_transfer(PetaPM * pm, int64_t k2, int kpos[3], pfft_co
     else if(logk > ps->logknu[ps->nonzero - 1])
         logk = ps->logknu[ps->nonzero - 1];
 
+    /* No accelerator: it is a cache that every lookup writes, and the modes are looped over in threads. */
     const double nufac_minus_one = ps->nu_prefac * gsl_interp_eval(ps->nu_spline, ps->logknu,
-            ps->delta_nu_ratio, logk, ps->nu_acc);
+            ps->delta_nu_ratio, logk, NULL);
     value[0][0] *= nufac_minus_one;
     value[0][1] *= nufac_minus_one;
 }
@@ -340,7 +340,6 @@ plane_pm_grid_init_neutrino_correction(PlanePMGrid * grid, PetaPM * pm,
     plane_pm_apply_transfer(&grid->pm, density_k, corrected_k, plane_neutrino_correction_transfer);
 
     gsl_interp_free(grid->pm.ps->nu_spline);
-    gsl_interp_accel_free(grid->pm.ps->nu_acc);
     powerspectrum_free(grid->pm.ps);
 
     grid->real = (double *) mymalloc("PlaneNuCorrectionReal", grid->pm.priv->fftsize * sizeof(double));

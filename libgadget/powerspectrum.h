@@ -21,7 +21,6 @@ typedef struct _powerspectrum {
     double * delta_nu_ratio;
     double nu_prefac;
     gsl_interp *nu_spline;
-    gsl_interp_accel * nu_acc;
 
 } Power;
 

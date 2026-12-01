@@ -262,7 +262,6 @@ void powerspectrum_nu_save(struct _powerspectrum * PowerSpectrum, const char * O
     myfree(fname);
     /*Clean up the neutrino memory now we saved the power spectrum.*/
     gsl_interp_free(PowerSpectrum->nu_spline);
-    gsl_interp_accel_free(PowerSpectrum->nu_acc);
 }
 
 void petaio_save_neutrinos(BigFile * bf, int ThisTask)
